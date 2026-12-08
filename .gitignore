@@ -1,0 +1,9 @@
+node_modules/
+dist/
+test-results/
+playwright-report/
+*.log
+/.tools/
+/output/
+/assets/audio/*
+!/assets/audio/README.md

@@ -1,0 +1,6 @@
+dist/
+test-results/
+playwright-report/
+output/
+assets/fonts/
+package-lock.json

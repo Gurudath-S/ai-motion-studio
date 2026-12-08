@@ -1,0 +1,52 @@
+{
+  "name": "motion-graphics-engine",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "^22.13.0 || ^24.0.0 || >=26.0.0",
+    "npm": ">=10"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.simulation.json",
+    "inspect:simulation": "node --experimental-strip-types scripts/inspectSimulation.ts",
+    "contact-sheets:components": "node --experimental-strip-types scripts/componentContactSheets.ts",
+    "cues:production": "node --experimental-strip-types scripts/writeVoiceoverCues.ts",
+    "contact-sheets:production": "node --experimental-strip-types scripts/productionContactSheets.ts",
+    "review:production": "node --experimental-strip-types scripts/reviewProduction.ts",
+    "render": "node --experimental-strip-types scripts/render.ts",
+    "render:preflight": "node --experimental-strip-types scripts/preflight.ts",
+    "render:benchmark": "npm run render -- --preset production --benchmark",
+    "render:draft": "npm run render -- --preset draft",
+    "render:preview": "npm run render -- --preset preview",
+    "render:production": "npm run render -- --preset production",
+    "encode:production": "node --experimental-strip-types scripts/encode.ts",
+    "verify:production": "node --experimental-strip-types scripts/verify-video.ts",
+    "review:playback": "node --experimental-strip-types scripts/review-playback.ts",
+    "audio:merge": "node --experimental-strip-types scripts/merge-audio.ts",
+    "export:production": "node --experimental-strip-types scripts/export-production.ts",
+    "lint": "eslint .",
+    "format": "prettier --write ."
+  },
+  "dependencies": {
+    "three": "0.187.0",
+    "troika-three-text": "0.54.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.65.2",
+    "@types/node": "22.20.7",
+    "@types/three": "0.187.0",
+    "eslint": "10.16.0",
+    "prettier": "3.10.2",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.75.0",
+    "vite": "8.4.1",
+    "vitest": "5.1.2"
+  }
+}
