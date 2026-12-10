@@ -113,7 +113,7 @@ async function benchmark(
     [
       "# Production rendering benchmark",
       "",
-      `Captured ${stats.measuredFrames} native frames across all seven scenes at ${preset.width} × ${preset.height} on ${capture.environment.renderer}.`,
+      `Captured ${stats.measuredFrames} native frames across ${new Set(stats.cases.map(({ scene }) => scene)).size} scenes at ${preset.width} × ${preset.height} on ${capture.environment.renderer}.`,
       `Mean ${stats.avgMs.toFixed(1)} ms, median ${stats.medianMs.toFixed(1)} ms, 95th percentile ${stats.p95Ms.toFixed(1)} ms, maximum ${stats.maxMs.toFixed(1)} ms.`,
       `Mean PNG size ${Math.round(stats.avgPngBytes / 1024)} KiB. ${stats.peakReportedJsHeap === null ? "Browser JS heap was unavailable." : "Peak reported JavaScript heap " + mB(stats.peakReportedJsHeap) + "."}`,
       `Estimated full capture time ${seconds(stats.durationEstimateSeconds)} before checkpoint and sequence verification overhead. Estimated PNG size ${mB(stats.diskEstimateBytes)}, with ${mB(stats.freeBytes)} free.`,

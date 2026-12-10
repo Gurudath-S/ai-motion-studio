@@ -7,3 +7,4 @@ playwright-report/
 /output/
 /assets/audio/*
 !/assets/audio/README.md
+/*-narration.md

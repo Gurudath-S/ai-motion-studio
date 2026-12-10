@@ -13,6 +13,12 @@ import {
   bloomTimeline,
 } from "../../src/videos/bloom-filter/story.ts";
 import { productionTimeline } from "../../src/choreography/production.ts";
+import {
+  OUTBOX_COVERS,
+  OUTBOX_ID,
+  OUTBOX_REVIEW_FRAMES,
+  outboxTimeline,
+} from "../../src/videos/transactional-outbox/story.ts";
 export const PROJECT_ID = "consistent-hashing";
 export const SMOKE_FRAMES = [
   0, 179, 180, 195, 299, 450, 719, 720, 989, 1050, 1259, 1425, 1619, 1860, 2099,
@@ -49,6 +55,16 @@ export const COVER_FRAMES = {
 } as const;
 
 export function exportVideo(id = PROJECT_ID) {
+  if (id === OUTBOX_ID)
+    return {
+      id,
+      title: "Transactional Outbox",
+      timeline: outboxTimeline,
+      frames: OUTBOX_REVIEW_FRAMES,
+      smoke: OUTBOX_REVIEW_FRAMES,
+      repeats: [1880, 3210, 3839],
+      covers: OUTBOX_COVERS,
+    };
   if (id === BLOOM_FILTER_ID)
     return {
       id,

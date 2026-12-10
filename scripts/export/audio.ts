@@ -4,12 +4,17 @@ import { join } from "node:path";
 import { productionTimeline } from "../../src/choreography/production.ts";
 import type { ProductionSceneId } from "../../src/choreography/production.ts";
 import { PHRASES } from "../../src/choreography/voiceoverCues.ts";
+import { requireOutboxNarration } from "../narration/local.ts";
 import { PROJECT_ID } from "./config.ts";
 import {
   BLOOM_FILTER_ID,
   BLOOM_SCRIPT,
   bloomTimeline,
 } from "../../src/videos/bloom-filter/story.ts";
+import {
+  OUTBOX_ID,
+  outboxTimeline,
+} from "../../src/videos/transactional-outbox/story.ts";
 import type { ExportPreset } from "./config.ts";
 import { atomicWrite, exists, lockJob, writeJson } from "./files.ts";
 import { mediaTool, runTool } from "./tools.ts";
@@ -185,13 +190,24 @@ function checkPhrases(
 ) {
   const checks = [];
   let cursor = 0;
-  const bloom = episode === BLOOM_FILTER_ID;
-  const timeline = bloom ? bloomTimeline : productionTimeline;
+  const episodeNarration =
+    episode === OUTBOX_ID
+      ? { timeline: outboxTimeline, script: requireOutboxNarration() }
+      : episode === BLOOM_FILTER_ID
+        ? { timeline: bloomTimeline, script: BLOOM_SCRIPT }
+        : undefined;
+  const timeline = episodeNarration?.timeline ?? productionTimeline;
   const fps = timeline.fps,
     tolerance = 0.8;
   for (const [index, scene] of timeline.scenes.entries()) {
-    const phrases = bloom
-      ? [[scene.startFrame, scene.endFrame, BLOOM_SCRIPT[index]!] as const]
+    const phrases = episodeNarration
+      ? [
+          [
+            scene.startFrame,
+            scene.endFrame,
+            episodeNarration.script[index]!,
+          ] as const,
+        ]
       : PHRASES[scene.id as ProductionSceneId];
     for (const [first, last, phrase] of phrases) {
       const needle = wordsOf(phrase);

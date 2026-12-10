@@ -16,6 +16,13 @@ import {
   bloomActiveCues,
 } from "./videos/bloom-filter/story";
 import { registerBloomScenes } from "./videos/bloom-filter/scene";
+import {
+  OUTBOX_ID,
+  outboxTimeline,
+  outboxCues,
+  outboxActiveCues,
+} from "./videos/transactional-outbox/story";
+import { registerOutboxScenes } from "./videos/transactional-outbox/scene";
 
 const app = document.querySelector<HTMLElement>("#app");
 if (!app) throw new Error("Missing application root");
@@ -27,10 +34,13 @@ const mode =
     : path === "/diagnostic"
       ? "diagnostic"
       : "production";
+const selectedVideo = new URLSearchParams(location.search).get("video");
 const bloomVideo =
   mode === "production" &&
-  (path === "/bloom-filter" ||
-    new URLSearchParams(location.search).get("video") === "bloom-filter");
+  (path === "/bloom-filter" || selectedVideo === "bloom-filter");
+const outboxVideo =
+  mode === "production" &&
+  (path === "/" + OUTBOX_ID || selectedVideo === OUTBOX_ID);
 const showcase =
   mode === "showcase"
     ? (await import("./showcase/PreviewShowcase")).mountShowcase(app, canvas)
@@ -38,7 +48,7 @@ const showcase =
 const navigationItems = [
   {
     mode: "production",
-    active: !bloomVideo,
+    active: !bloomVideo && !outboxVideo,
     url: "/",
     title: "Consistent Hashing",
   },
@@ -47,6 +57,12 @@ const navigationItems = [
     active: bloomVideo,
     url: "/?video=bloom-filter",
     title: "Bloom Filter",
+  },
+  {
+    mode: "production",
+    active: outboxVideo,
+    url: "/?video=" + OUTBOX_ID,
+    title: "Transactional Outbox",
   },
   { mode: "diagnostic", url: "/diagnostic", title: "Diagnostic preview" },
   ...(import.meta.env.DEV
@@ -69,22 +85,30 @@ for (const item of navigationItems) {
 const engine =
   showcase?.engine ??
   new MotionGraphicsEngine(canvas, {
-    ...(bloomVideo ? { timeline: bloomTimeline } : {}),
+    timeline: outboxVideo
+      ? outboxTimeline
+      : bloomVideo
+        ? bloomTimeline
+        : undefined,
     fallbackScene: mode === "diagnostic" ? diagnosticRegistration : undefined,
-    ...(mode === "production" && {
-      bloom: { ...BLOOM, strength: 0.29, radius: 0.18 },
-      grid: { spacing: 0.6, opacity: 0.33, fadeRadius: 0.91, depth: 0.21 },
-    }),
+    ...(mode === "production" &&
+      !outboxVideo && {
+        bloom: { ...BLOOM, strength: 0.29, radius: 0.18 },
+        grid: { spacing: 0.6, opacity: 0.33, fadeRadius: 0.91, depth: 0.21 },
+      }),
     onError: (error) => showPreviewError(app, error),
   });
 if (mode === "production") {
-  if (bloomVideo) registerBloomScenes(engine);
+  if (outboxVideo) registerOutboxScenes(engine);
+  else if (bloomVideo) registerBloomScenes(engine);
   else registerProductionScenes(engine);
   canvas.setAttribute(
     "aria-label",
-    bloomVideo
-      ? "Bloom Filter production video"
-      : "Consistent hashing production video",
+    (outboxVideo
+      ? "Transactional Outbox"
+      : bloomVideo
+        ? "Bloom Filter"
+        : "Consistent hashing") + " production video",
   );
 }
 const productionMarkers = Object.values(PRODUCTION_CUES)
@@ -98,7 +122,13 @@ const productionMarkers = Object.values(PRODUCTION_CUES)
 const unbind = bindControls(
   app,
   engine,
-  mode === "production" ? (bloomVideo ? bloomCues : productionMarkers) : [],
+  mode === "production"
+    ? outboxVideo
+      ? outboxCues
+      : bloomVideo
+        ? bloomCues
+        : productionMarkers
+    : [],
 );
 let initializationError: string | null = null;
 
@@ -116,7 +146,11 @@ const api: MotionGraphicsBrowserAPI = {
   getFrameInfo: () => engine.getFrameInfo(),
   getActiveCues: () =>
     mode === "production"
-      ? (bloomVideo ? bloomActiveCues : getActiveCues)(engine.getCurrentFrame())
+      ? (outboxVideo
+          ? outboxActiveCues
+          : bloomVideo
+            ? bloomActiveCues
+            : getActiveCues)(engine.getCurrentFrame())
       : [],
   getDiagnostics: () => engine.getDiagnostics(),
   inspectFrame: () => engine.inspectFrame(),
