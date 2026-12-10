@@ -1,5 +1,6 @@
 import type { RenderPreset } from "../config/renderPresets";
 import type { ShowcaseAutomation } from "../showcase/PreviewShowcase";
+import type { bloomActiveCues } from "../videos/bloom-filter/story";
 import type { getActiveCues } from "../choreography/production";
 import type {
   FrameInfo,
@@ -22,7 +23,8 @@ export interface MotionGraphicsBrowserAPI {
   renderFrame(frameIndex: number): Promise<void>;
   captureFrame(frameIndex?: number): Promise<Blob>;
   getFrameInfo(): FrameInfo | undefined;
-  getActiveCues(): ReturnType<typeof getActiveCues>;
+  getActiveCues():
+    ReturnType<typeof getActiveCues> | ReturnType<typeof bloomActiveCues>;
   getCanvasInfo(): CanvasInfo;
   getDiagnostics(): RenderDiagnostics | undefined;
   inspectFrame(): FrameHealth;
