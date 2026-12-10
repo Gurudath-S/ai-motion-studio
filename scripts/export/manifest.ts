@@ -43,7 +43,7 @@ export function newManifest(
   const date = new Date().toISOString();
   return {
     schema: 1,
-    jobId: PROJECT_ID + "-" + preset.name,
+    jobId: (preset.video ?? PROJECT_ID) + "-" + preset.name,
     preset,
     fingerprint,
     environment,

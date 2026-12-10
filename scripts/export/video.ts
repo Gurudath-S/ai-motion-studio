@@ -22,8 +22,10 @@ export const RGB_TO_709 =
   "format=gbrp,zscale=matrixin=gbr:transferin=iec61966-2-1:primariesin=709:rangein=full:matrix=709:transfer=709:primaries=709:range=limited:dither=error_diffusion,format=yuv420p";
 export const RGB_FROM_709 =
   "zscale=matrixin=709:transferin=709:primariesin=709:rangein=limited:matrix=gbr:transfer=iec61966-2-1:primaries=709:range=full,format=gbrp,format=rgb24";
-export const outputName = (profile: Profile) =>
-  PROJECT_ID + (profile === "master" ? "" : "-" + profile) + "-silent.mp4";
+export const outputName = (profile: Profile, video?: string) =>
+  (video ?? PROJECT_ID) +
+  (profile === "master" ? "" : "-" + profile) +
+  "-silent.mp4";
 
 export function encodeArguments(
   directory: string,
@@ -269,7 +271,7 @@ export async function encodeSequence(
   profile: Profile,
 ) {
   const lock = await lockJob(join(root, ".render.lock"));
-  const output = join(root, outputName(profile)),
+  const output = join(root, outputName(profile, preset.video)),
     part = join(root, "." + randomUUID() + ".mp4");
   try {
     const manifest = await readManifest(join(root, "render-manifest.json"));

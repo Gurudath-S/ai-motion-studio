@@ -1,4 +1,4 @@
-import { resolve, join } from "node:path";
+import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import {
   RENDER_PRESETS,
@@ -7,6 +7,12 @@ import {
 import type { RenderPreset } from "../../src/config/renderPresets.ts";
 import { VIDEO } from "../../src/config/video.config.ts";
 
+import {
+  BLOOM_FILTER_ID,
+  BLOOM_REVIEW_FRAMES,
+  bloomTimeline,
+} from "../../src/videos/bloom-filter/story.ts";
+import { productionTimeline } from "../../src/choreography/production.ts";
 export const PROJECT_ID = "consistent-hashing";
 export const SMOKE_FRAMES = [
   0, 179, 180, 195, 299, 450, 719, 720, 989, 1050, 1259, 1425, 1619, 1860, 2099,
@@ -42,7 +48,36 @@ export const COVER_FRAMES = {
   "06-final-title": 3179,
 } as const;
 
+export function exportVideo(id = PROJECT_ID) {
+  if (id === BLOOM_FILTER_ID)
+    return {
+      id,
+      title: "Bloom Filter",
+      timeline: bloomTimeline,
+      frames: BLOOM_REVIEW_FRAMES,
+      smoke: BLOOM_REVIEW_FRAMES,
+      repeats: [1100, 1800, 3479],
+      covers: {
+        "01-checklist": 800,
+        "02-false-positive": 1800,
+        "03-lookup": 2840,
+        "04-final-title": 3479,
+      },
+    };
+  if (id !== PROJECT_ID) throw new Error("Unknown video " + id);
+  return {
+    id,
+    title: "Consistent Hashing",
+    timeline: productionTimeline,
+    frames: BENCHMARK_FRAMES,
+    smoke: SMOKE_FRAMES,
+    repeats: [180, 2450, 3179],
+    covers: COVER_FRAMES,
+  };
+}
+
 export interface ExportPreset {
+  readonly video?: string;
   readonly name: RenderPreset;
   readonly width: number;
   readonly height: number;
@@ -55,17 +90,19 @@ export interface ExportPreset {
   readonly seconds: number;
 }
 
-export function getPreset(name: string): ExportPreset {
+export function getPreset(name: string, video?: string): ExportPreset {
+  const project = exportVideo(video);
   if (!isRenderPreset(name)) throw new Error("Unknown export preset " + name);
   const fps = name === "draft" ? VIDEO.fps / 2 : VIDEO.fps;
   return {
     name,
+    ...(project.id !== PROJECT_ID ? { video: project.id } : {}),
     ...RENDER_PRESETS[name],
     fps,
     timelineFps: VIDEO.fps,
     step: VIDEO.fps / fps,
-    totalFrames: VIDEO.durationSeconds * fps,
-    seconds: VIDEO.durationSeconds,
+    totalFrames: project.timeline.durationSeconds * fps,
+    seconds: project.timeline.durationSeconds,
   };
 }
 
@@ -87,6 +124,7 @@ export function getRenderOptions(args: string[]) {
     args,
     options: {
       preset: { type: "string", default: "production" },
+      video: { type: "string" },
       output: { type: "string" },
       frame: { type: "string" },
       "start-frame": { type: "string" },
@@ -102,8 +140,8 @@ export function getRenderOptions(args: string[]) {
       quiet: { type: "boolean" },
     },
   });
-  const preset = getPreset(values.preset);
-  const last = VIDEO.totalFrames - 1;
+  const preset = getPreset(values.preset, values.video);
+  const last = exportVideo(preset.video).timeline.totalFrames - 1;
   if (
     values.frame !== undefined &&
     (values["start-frame"] !== undefined || values["end-frame"] !== undefined)
@@ -140,7 +178,7 @@ export function getRenderOptions(args: string[]) {
   const gpu = values.gpu;
   if (gpu !== "hardware" && gpu !== "software")
     throw new Error("--gpu must be hardware or software");
-  const root = resolve(values.output ?? join("output", preset.name));
+  const root = resolve(values.output ?? presetRoot(preset.name, preset.video));
   return {
     preset,
     root,
@@ -156,4 +194,5 @@ export function getRenderOptions(args: string[]) {
 export type RenderOptions = ReturnType<typeof getRenderOptions>;
 export const filename = (index: number) =>
   `frame_${String(index).padStart(6, "0")}.png`;
-export const presetRoot = (preset: RenderPreset) => resolve("output", preset);
+export const presetRoot = (preset: RenderPreset, video?: string) =>
+  video ? resolve("output", video, preset) : resolve("output", preset);

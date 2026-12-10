@@ -11,7 +11,7 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { contactSheet } from "./browser.ts";
-import { COVER_FRAMES, filename } from "./config.ts";
+import { exportVideo, filename } from "./config.ts";
 import type { ExportPreset } from "./config.ts";
 import { atomicWrite, exists, writeJson } from "./files.ts";
 import { readManifest } from "./manifest.ts";
@@ -70,7 +70,13 @@ export async function inspectDelivery(
   const temp = await mkdtemp(join(tmpdir(), "motion-delivery-"));
   let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
   try {
-    const selector = samples.map((frame) => `eq(n,${frame})`).join("+");
+    const project = exportVideo(preset.video);
+    const selected = preset.video
+      ? project.frames.filter(
+          (_, index) => index % 2 === 0 || index === project.frames.length - 1,
+        )
+      : samples;
+    const selector = selected.map((frame) => `eq(n,${frame})`).join("+");
     await runTool(ffmpeg.command, [
       "-hide_banner",
       "-v",
@@ -89,13 +95,13 @@ export async function inspectDelivery(
       join(temp, "frame_%06d.png"),
     ]);
     const files = await readdir(temp);
-    if (files.length !== samples.length)
+    if (files.length !== selected.length)
       throw new Error(
         "Encoded review did not decode the selected source indices",
       );
     const tiles = [],
       measurements = [];
-    for (const [index, frame] of samples.entries()) {
+    for (const [index, frame] of selected.entries()) {
       const source = join(original, filename(frame)),
         decoded = join(temp, filename(index));
       const png = await readFile(decoded);
@@ -129,7 +135,7 @@ export async function inspectDelivery(
       join(reports, "final-contact-sheet.png"),
       await contactSheet(
         browser,
-        "Consistent Hashing · Source and decoded H.264",
+        project.title + " · Source and decoded H.264",
         tiles,
         6,
         188,
@@ -137,7 +143,7 @@ export async function inspectDelivery(
     );
     const coverTiles = [];
     await mkdir(covers, { recursive: true });
-    for (const [name, frame] of Object.entries(COVER_FRAMES)) {
+    for (const [name, frame] of Object.entries(project.covers)) {
       const file = join(covers, "cover-" + name + ".png");
       const png = await readFile(join(original, filename(frame)));
       const prior = await readFile(file).catch((error) => {
@@ -156,7 +162,7 @@ export async function inspectDelivery(
       join(reports, "cover-contact-sheet.png"),
       await contactSheet(
         browser,
-        "Consistent Hashing · Cover candidates",
+        project.title + " · Cover candidates",
         coverTiles,
         3,
         225,
@@ -166,7 +172,7 @@ export async function inspectDelivery(
       colorReview:
         "Decoded limited-range BT.709 was converted back to full-range sRGB before RGB comparison",
       measurements,
-      covers: COVER_FRAMES,
+      covers: project.covers,
     });
   } finally {
     try {
@@ -202,7 +208,7 @@ export async function writeProductionReport(
   await atomicWrite(
     join(root, "reports", "production-report.md"),
     [
-      "# Consistent Hashing production report",
+      "# " + exportVideo(video.preset.video).title + " production report",
       "",
       "**Silent production completed. Narration integration is pending a supplied recording.**",
       "",

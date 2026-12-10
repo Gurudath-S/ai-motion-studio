@@ -7,6 +7,7 @@ const { values } = parseArgs({
   options: {
     input: { type: "string", default: "assets/audio/voiceover.wav" },
     video: { type: "string" },
+    episode: { type: "string" },
     output: { type: "string" },
     alignment: { type: "string" },
     "correct-duration": { type: "boolean" },
@@ -14,12 +15,15 @@ const { values } = parseArgs({
     "confirm-sync": { type: "boolean" },
   },
 });
-const root = resolve(values.output ?? presetRoot("production"));
+const preset = getPreset("production", values.episode);
+const root = resolve(values.output ?? presetRoot("production", preset.video));
 await mergeAudio({
   input: resolve(values.input),
-  video: resolve(values.video ?? join(root, outputName("master"))),
+  video: resolve(
+    values.video ?? join(root, outputName("master", preset.video)),
+  ),
   root,
-  preset: getPreset("production"),
+  preset,
   alignment: values.alignment,
   correctDuration: !!values["correct-duration"],
   normalize: !!values.normalize,

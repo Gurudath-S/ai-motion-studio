@@ -11,6 +11,7 @@ const { values } = parseArgs({
     resume: { type: "boolean" },
     gpu: { type: "string" },
     output: { type: "string" },
+    video: { type: "string" },
   },
 });
 const npm = process.env.npm_execpath;
@@ -29,7 +30,10 @@ function script(file: string, args: string[] = []) {
   ]);
 }
 const graphics = values.gpu ? ["--gpu", values.gpu] : [];
-const output = values.output ? ["--output", values.output] : [];
+const output = [
+  ...(values.output ? ["--output", values.output] : []),
+  ...(values.video ? ["--video", values.video] : []),
+];
 await step(process.execPath, [npm, "run", "build"]);
 await script("preflight", [...graphics, ...output]);
 if (!values.resume)
@@ -42,7 +46,10 @@ await script("render", [
 if (
   !values.resume ||
   !existsSync(
-    join(values.output ?? presetRoot("production"), outputName("master")),
+    join(
+      values.output ?? presetRoot("production", values.video),
+      outputName("master", values.video),
+    ),
   )
 )
   await script("encode", output);

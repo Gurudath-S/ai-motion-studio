@@ -5,6 +5,11 @@ import { productionTimeline } from "../../src/choreography/production.ts";
 import type { ProductionSceneId } from "../../src/choreography/production.ts";
 import { PHRASES } from "../../src/choreography/voiceoverCues.ts";
 import { PROJECT_ID } from "./config.ts";
+import {
+  BLOOM_FILTER_ID,
+  BLOOM_SCRIPT,
+  bloomTimeline,
+} from "../../src/videos/bloom-filter/story.ts";
 import type { ExportPreset } from "./config.ts";
 import { atomicWrite, exists, lockJob, writeJson } from "./files.ts";
 import { mediaTool, runTool } from "./tools.ts";
@@ -176,15 +181,19 @@ function checkPhrases(
   words: TimedWord[],
   factor: number,
   firstAudioOffset: number,
+  episode?: string,
 ) {
   const checks = [];
   let cursor = 0;
-  const fps = productionTimeline.fps,
+  const bloom = episode === BLOOM_FILTER_ID;
+  const timeline = bloom ? bloomTimeline : productionTimeline;
+  const fps = timeline.fps,
     tolerance = 0.8;
-  for (const scene of productionTimeline.scenes) {
-    for (const [first, last, phrase] of PHRASES[
-      scene.id as ProductionSceneId
-    ]) {
+  for (const [index, scene] of timeline.scenes.entries()) {
+    const phrases = bloom
+      ? [[scene.startFrame, scene.endFrame, BLOOM_SCRIPT[index]!] as const]
+      : PHRASES[scene.id as ProductionSceneId];
+    for (const [first, last, phrase] of phrases) {
       const needle = wordsOf(phrase);
       const start = words.findIndex(
         (_, i) =>
@@ -361,12 +370,15 @@ export async function mergeAudio(options: AudioOptions) {
           alignmentWords(JSON.parse(await readFile(options.alignment, "utf8"))),
           factor,
           0,
+          preset.video,
         )
       : null;
     const confirmed = options.confirmSync && alignment?.withinWindows === true;
     const output = join(
       root,
-      PROJECT_ID + (confirmed ? "-final" : "-narrated-review") + ".mp4",
+      (preset.video ?? PROJECT_ID) +
+        (confirmed ? "-final" : "-narrated-review") +
+        ".mp4",
     );
     await requireUnused(output);
     await runTool(ffmpeg.command, [

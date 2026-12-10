@@ -11,7 +11,13 @@ const checkpoints = [
   2450, 2640, 2759, 2884, 3059, 3179,
 ];
 
-export async function inspectPlayback(file: string, root: string, fps: number) {
+export async function inspectPlayback(
+  file: string,
+  root: string,
+  fps: number,
+  duration = 53,
+  reviewFrames: readonly number[] = checkpoints,
+) {
   const mp4 = await readFile(file);
   const server = createServer((request, response) => {
     if (request.url === "/") {
@@ -164,12 +170,12 @@ export async function inspectPlayback(file: string, root: string, fps: number) {
           samples,
         };
       },
-      { checkpoints, fps },
+      { checkpoints: reviewFrames, fps },
     );
     if (
       !result.completed ||
       result.rate !== 1 ||
-      Math.abs(result.duration - 53) > 0.001
+      Math.abs(result.duration - duration) > 0.001
     )
       throw new Error(
         "Encoded playback did not traverse the complete cut at 1×",

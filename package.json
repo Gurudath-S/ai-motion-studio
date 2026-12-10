@@ -16,6 +16,7 @@
     "typecheck": "tsc --noEmit && tsc -p tsconfig.simulation.json",
     "inspect:simulation": "node --experimental-strip-types scripts/inspectSimulation.ts",
     "contact-sheets:components": "node --experimental-strip-types scripts/componentContactSheets.ts",
+    "cues:bloom-filter": "node --experimental-strip-types scripts/bloom-voiceover.ts",
     "cues:production": "node --experimental-strip-types scripts/writeVoiceoverCues.ts",
     "contact-sheets:production": "node --experimental-strip-types scripts/productionContactSheets.ts",
     "review:production": "node --experimental-strip-types scripts/reviewProduction.ts",

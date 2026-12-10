@@ -2,8 +2,7 @@ import { createHash } from "node:crypto";
 import { appendFile, mkdir, readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
-import { productionTimeline } from "../../src/choreography/production.ts";
-import { BENCHMARK_FRAMES, SMOKE_FRAMES, filename } from "./config.ts";
+import { exportVideo, filename } from "./config.ts";
 import type { RenderOptions } from "./config.ts";
 import {
   contactSheet,
@@ -25,7 +24,6 @@ import { sealPng } from "./png.ts";
 
 const mB = (bytes: number) => (bytes / 1024 ** 2).toFixed(1) + " MiB";
 const seconds = (value: number) => value.toFixed(1) + " s";
-const sceneAt = (frame: number) => productionTimeline.sceneAt(frame).id;
 
 async function benchmark(
   capture: Capture,
@@ -33,15 +31,15 @@ async function benchmark(
   digest: string,
 ) {
   const { preset, root } = options;
+  const project = exportVideo(preset.video);
+  const sceneAt = (frame: number) => project.timeline.sceneAt(frame).id;
   const reports = join(root, "reports"),
     images = join(reports, "smoke");
   const selected = [
-    ...new Set(
-      BENCHMARK_FRAMES.map((frame) => Math.floor(frame / preset.step)),
-    ),
+    ...new Set(project.frames.map((frame) => Math.floor(frame / preset.step))),
   ];
   const smoke = new Set(
-    SMOKE_FRAMES.map((frame) => Math.floor(frame / preset.step)),
+    project.smoke.map((frame) => Math.floor(frame / preset.step)),
   );
   const fixtures: Awaited<ReturnType<typeof grab>>[] = [];
   const tiles = [];
@@ -55,7 +53,7 @@ async function benchmark(
       tiles.push({ label: `Frame ${frame} · ${scene}`, png: shot.png });
     }
   }
-  for (const frame of [180, 2450, 3179]) {
+  for (const frame of project.repeats) {
     const index = Math.floor(frame / preset.step),
       timelineFrame = index * preset.step;
     const reference = fixtures.find(
@@ -92,7 +90,7 @@ async function benchmark(
       ms: entry.ms,
       bytes: entry.record.bytes,
     })),
-    repeatedFrames: [180, 2450, 3179].map(
+    repeatedFrames: project.repeats.map(
       (index) => Math.floor(index / preset.step) * preset.step,
     ),
     diskEstimateBytes: 0,
@@ -105,7 +103,7 @@ async function benchmark(
     join(reports, "smoke-contact-sheet.png"),
     await contactSheet(
       capture.browser,
-      "Consistent Hashing · Native capture smoke test",
+      project.title + " · Native capture smoke test",
       tiles,
     ),
   );
@@ -136,6 +134,8 @@ export async function runRender(options: RenderOptions) {
   const { preset, root } = options,
     directory = join(root, "frames"),
     manifestFile = join(root, "render-manifest.json");
+  const project = exportVideo(preset.video);
+  const videoFlag = preset.video ? " --video " + preset.video : "";
   const lock = await lockJob(join(root, ".render.lock"));
   const logFile = join(root, "logs", "render.log");
   await mkdir(join(root, "logs"), { recursive: true });
@@ -160,7 +160,11 @@ export async function runRender(options: RenderOptions) {
   if (process.platform === "win32") process.on("SIGBREAK", stop);
   try {
     site = await startBuiltSite();
-    capture = await openCapture(site.url, preset, options.gpu);
+    capture = await openCapture(
+      preset.video ? site.url + "?video=" + preset.video : site.url,
+      preset,
+      options.gpu,
+    );
     const digest = fingerprint(site.buildDigest, preset, capture.environment);
     const prior = await readManifest(manifestFile);
     if (prior) assertCompatible(prior, preset, digest);
@@ -275,13 +279,17 @@ export async function runRender(options: RenderOptions) {
     for (const index of tasks) {
       if (interrupted) break;
       const frame = index * preset.step,
-        scene = sceneAt(frame),
+        scene = project.timeline.sceneAt(frame).id,
         frameStart = performance.now();
       let lastError: unknown;
       for (let attempt = 0; attempt <= options.retries; attempt++) {
         try {
           if (!capture) {
-            capture = await openCapture(site.url, preset, options.gpu);
+            capture = await openCapture(
+              preset.video ? site.url + "?video=" + preset.video : site.url,
+              preset,
+              options.gpu,
+            );
             if (
               fingerprint(site.buildDigest, preset, capture.environment) !==
               digest
@@ -346,7 +354,7 @@ export async function runRender(options: RenderOptions) {
       manifest.state = "interrupted";
       process.exitCode = 130;
       await log(
-        `Interrupted after ${count} frames. Resume with npm run render -- --preset ${preset.name} --resume --gpu ${options.gpu} --output "${root}"`,
+        `Interrupted after ${count} frames. Resume with npm run render -- --preset ${preset.name}${videoFlag} --resume --gpu ${options.gpu} --output "${root}"`,
       );
     } else if (count === preset.totalFrames) {
       const scan = await scanFrames(directory, manifest);
