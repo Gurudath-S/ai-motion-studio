@@ -130,6 +130,18 @@ const unbind = bindControls(
         : productionMarkers
     : [],
 );
+const unmountNarration =
+  import.meta.env.DEV && mode === "production"
+    ? (await import("./preview/NarrationPanel")).mountNarration(
+        app,
+        engine,
+        outboxVideo
+          ? OUTBOX_ID
+          : bloomVideo
+            ? "bloom-filter"
+            : "consistent-hashing",
+      )
+    : undefined;
 let initializationError: string | null = null;
 
 const api: MotionGraphicsBrowserAPI = {
@@ -174,6 +186,7 @@ const lifetime = new AbortController();
 function dispose(): void {
   lifetime.abort();
   showcase?.dispose();
+  unmountNarration?.();
   unbind();
   void engine.dispose().catch(console.error);
 }

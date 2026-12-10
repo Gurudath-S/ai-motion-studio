@@ -18,7 +18,7 @@ Every episode is a chance to add a visual pattern the next one can use. Keep the
 
 - **Consistent Hashing** demonstrates infrastructure, routed requests, and mathematical diagrams. Its storage graphic, packets, connection lines, and technical labels were reused in Bloom Filter.
 - **Bloom Filter** adds a configurable tile used for guest cards, checklist marks, hash blocks, bit cells, and closing rules. The checklist and bit array are assembled from tiles in the episode. They give a future video a starting point for explaining sets, flags, or bitmaps.
-- **Both episodes** use the same stage layout, animation engine, preview controls, and export pipeline. Bloom Filter also exercises selecting a separate timeline and output directory through the export CLI.
+- **Transactional Outbox** adds illustrated tickets, status cards and a transaction boundary. All three episodes support narration-driven preview and synced MP4 export.
 
 ## Run locally
 
@@ -36,8 +36,13 @@ Open the URL Vite prints. These links use its default port.
 | --------------------------------------------------------- | --------------------------------------------------------------- |
 | [Consistent Hashing](http://localhost:5173/)              | Routing, the hash ring, failover, and virtual nodes             |
 | [Bloom Filter](http://localhost:5173/?video=bloom-filter) | A wedding checklist that becomes a bit-array lookup             |
+| [Transactional Outbox](http://localhost:5173/?video=transactional-outbox) | A burger order that illustrates reliable event delivery |
 | [Component showcase](http://localhost:5173/showcase)      | Individual graphics and integrated diagrams in development mode |
 | [Engine diagnostic](http://localhost:5173/diagnostic)     | Rendering, timing, and preset checks                            |
+
+## Sync a voiceover
+
+Choose an ElevenLabs recording in **Narration sync** and select **Analyze narration**. Review the timed notes, adjust cues and export the synced MP4. See the [setup and workflow](docs/narration.md).
 
 ## Make another video
 
@@ -48,7 +53,7 @@ Open the URL Vite prints. These links use its default port.
 
 ## Export and verify
 
-Install FFmpeg with `libx264` and `zscale`, plus FFprobe. Put both tools on PATH or set `FFMPEG_PATH` and `FFPROBE_PATH`. The preview’s **Download frame PNG** button saves the current frame. MP4 export runs through the CLI.
+Install FFmpeg with `libx264` and `zscale`, plus FFprobe. Put both tools on PATH or set `FFMPEG_PATH` and `FFPROBE_PATH`. The preview’s **Download frame PNG** button saves the current frame. Build the silent master through the CLI. The local **Narration sync** panel can then export a narrated MP4.
 
 ```powershell
 npm run export:production -- --video bloom-filter

@@ -1,0 +1,116 @@
+.narration,
+.sync-cue {
+  min-width: 0;
+}
+.narration input[type="file"] {
+  width: 100%;
+  font-size: 0.8rem;
+}
+.narration input::file-selector-button {
+  padding: 7px 10px;
+  border: 1px solid #445365;
+  border-radius: 6px;
+  color: #f3f6fa;
+  background: #222934;
+  cursor: pointer;
+}
+.narration details {
+  margin: 10px 0 14px;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.narration summary {
+  cursor: pointer;
+  margin-bottom: 9px;
+}
+.narration .primary {
+  width: 100%;
+}
+.narration p {
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  margin: 10px 0 0;
+}
+.narration p:empty {
+  display: none;
+}
+.narration-result {
+  margin-top: 10px;
+}
+.narration-player {
+  padding: 16px;
+  font-size: 0.85rem;
+}
+.narration-player audio {
+  display: block;
+  width: 100%;
+  margin-top: 9px;
+}
+.cue-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.cue-heading h3 {
+  font-size: 0.9rem;
+  color: #f3f6fa;
+}
+.cue-list {
+  max-height: 350px;
+  overflow: auto;
+  position: relative;
+  border-block: 1px solid var(--border);
+}
+.sync-cue {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 75px;
+  gap: 5px 9px;
+  align-items: center;
+  padding: 10px 8px;
+  border-left: 2px solid transparent;
+}
+.sync-cue + .sync-cue {
+  border-top: 1px solid var(--border);
+}
+.sync-cue[aria-current] {
+  background: #142e38;
+  border-left-color: var(--accent);
+}
+.sync-cue button {
+  text-align: left;
+  background: transparent;
+  color: var(--accent);
+  padding: 2px 0;
+  border: none;
+}
+.sync-cue input {
+  width: 100%;
+  background: #11141b;
+  color: inherit;
+  border: 1px solid #465567;
+  border-radius: 5px;
+  font: 0.8rem var(--mono);
+  padding: 7px 4px;
+}
+.sync-cue small,
+.sync-cue p {
+  grid-column: 1/-1;
+  margin: 0;
+}
+.sync-cue small {
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+.sync-cue:is([data-confidence="review"], [data-confidence="estimated"]) small {
+  color: #ffbf46;
+}
+.sync-downloads {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  margin: 12px 0 8px;
+}
